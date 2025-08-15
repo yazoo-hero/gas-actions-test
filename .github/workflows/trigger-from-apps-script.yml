@@ -11,25 +11,20 @@ jobs:
       - name: Print received payload
         run: echo "${{ toJson(github.event.client_payload) }}"
 
-      - name: Extract data and prepare response
-        id: prepare_response
-        run: |
-          # Apps Scriptから受け取った配列をJSON形式で抽出
-          DATA_ARRAY=$(jq '.data' <<< '${{ toJson(github.event.client_payload) }}')
-          echo "Received data: $DATA_ARRAY"
-          
-          # ここで何らかの処理を行う（例: データを結合）
-          # ...
-          
-          # 処理した結果をJSON形式で準備
-          RESPONSE_JSON='{"resultArray": '${DATA_ARRAY}'}'
-          
-          # 環境変数にセット
-          echo "RESPONSE_JSON=$RESPONSE_JSON" >> $GITHUB_ENV
-
       - name: Return result to Apps Script Web App
+        env:
+          PAYLOAD: ${{ toJson(github.event.client_payload) }}
         run: |
+          # Apps Scriptから受け取ったJSONペイロード全体を直接変数に格納
+          # 渡された`client_payload`内の`data`キーにアクセスして配列を取得
+          DATA_ARRAY=$(echo "${{ env.PAYLOAD }}" | jq '.data')
+
+          # 処理した結果をJSON形式で準備（ここではそのまま配列を返す）
+          RESPONSE_JSON=$(jq --null-input --argjson resultArray "$DATA_ARRAY" '{"resultArray": $resultArray}')
+          
+          echo "RESPONSE_JSON is: $RESPONSE_JSON"
+          
           curl -X POST \
           -H "Content-Type: application/json" \
-          -d "${{ env.RESPONSE_JSON }}" \
+          -d "$RESPONSE_JSON" \
           "${{ secrets.WEB_APP_URL }}?secret=${{ secrets.GITHUB_SECRET }}"
