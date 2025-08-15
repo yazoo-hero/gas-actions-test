@@ -1,0 +1,35 @@
+name: Handle Apps Script Trigger
+
+on:
+  repository_dispatch:
+    types: [google_apps_script_trigger]
+
+jobs:
+  process_and_return:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Print received payload
+        run: echo "${{ toJson(github.event.client_payload) }}"
+
+      - name: Extract data and prepare response
+        id: prepare_response
+        run: |
+          # Apps Scriptから受け取った配列をJSON形式で抽出
+          DATA_ARRAY=$(jq '.data' <<< '${{ toJson(github.event.client_payload) }}')
+          echo "Received data: $DATA_ARRAY"
+          
+          # ここで何らかの処理を行う（例: データを結合）
+          # ...
+          
+          # 処理した結果をJSON形式で準備
+          RESPONSE_JSON='{"resultArray": '${DATA_ARRAY}'}'
+          
+          # 環境変数にセット
+          echo "RESPONSE_JSON=$RESPONSE_JSON" >> $GITHUB_ENV
+
+      - name: Return result to Apps Script Web App
+        run: |
+          curl -X POST \
+          -H "Content-Type: application/json" \
+          -d "${{ env.RESPONSE_JSON }}" \
+          "${{ secrets.WEB_APP_URL }}?secret=${{ secrets.GITHUB_SECRET }}"
