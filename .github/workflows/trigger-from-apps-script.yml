@@ -15,11 +15,10 @@ jobs:
         env:
           PAYLOAD: ${{ toJson(github.event.client_payload) }}
         run: |
-          # Apps Scriptから受け取ったJSONペイロード全体を直接変数に格納
-          # 渡された`client_payload`内の`data`キーにアクセスして配列を取得
-          DATA_ARRAY=$(echo "${{ env.PAYLOAD }}" | jq '.data')
+          # シングルクォートでペイロード全体を囲むことで、JSONとして正しくパースさせる
+          DATA_ARRAY=$(echo '${{ env.PAYLOAD }}' | jq '.data')
 
-          # 処理した結果をJSON形式で準備（ここではそのまま配列を返す）
+          # 処理した結果をJSON形式で準備
           RESPONSE_JSON=$(jq --null-input --argjson resultArray "$DATA_ARRAY" '{"resultArray": $resultArray}')
           
           echo "RESPONSE_JSON is: $RESPONSE_JSON"
